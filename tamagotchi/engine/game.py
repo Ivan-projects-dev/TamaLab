@@ -7,6 +7,9 @@ from tamagotchi import config
 from tamagotchi.models.pet import Pet
 from tamagotchi.engine.rules import apply_tick
 from tamagotchi.data.items import ITEMS
+from tamagotchi.engine.events import trigger_random_event
+from tamagotchi.data.achievements import ACHIEVEMENTS
+from tamagotchi.engine.minigame import memory_game
 
 @dataclass
 class GameEngine:
@@ -16,6 +19,7 @@ class GameEngine:
     money: int = config.START_MONEY 
     inventory: Dict[str, int] = field(default_factory=dict)
     logs: List[str] = field(default_factory=list)
+    achievements: List[str] = field(default_factory=list)
 
     # Stores snapshots of pet.state over time (NumPy arrays).
     history: List[np.ndarray] = field(default_factory=list)
@@ -28,12 +32,29 @@ class GameEngine:
         self.history.append(self.pet.state.copy())
         if message:
             self.logs.append(message)
+            
+    def check_achievements(self) -> None:
+        """Check and unlock achievements."""
+        for a in ACHIEVEMENTS:
+            name = a["name"]
+
+            if name in self.achievements:
+                continue
+
+            if a["condition"](self.pet, self):
+                self.achievements.append(name)
+                self.logs.append(f"[Achievement unlocked] {name}: {a['description']}")
 
     def tick(self) -> None:
         """Advance game time by one tick."""
         apply_tick(self.pet)
         self.money += config.TICK_REWARD
         self._snapshot("Time passed.")
+        
+        event_msg = trigger_random_event(self.pet)
+        if event_msg:
+            self.logs.append(event_msg)
+        self.check_achievements()
 
     def do_action(self, action_name: str) -> Tuple[bool, str]:
         """
@@ -100,3 +121,7 @@ class GameEngine:
         self.inventory[item_name] = self.inventory.get(item_name, 0) + 1
         self.logs.append(f"Bought item: {item_name}")
         return True, f"Bought {item['name']} for {price}$"
+    
+    def play_minigame(self):
+        """Run the memory mini-game defined in minigames.py."""
+        return memory_game(self)

@@ -46,10 +46,24 @@ def run() -> None:
             print(f"\nMoney: {engine.money}$")
             print("\n" + render_status(pet))
             continue
+        
+        if cmd == "achievements":
+            if not engine.achievements:
+                print("\nNo achievements yet.")
+            else:
+                print("\nAchievements unlocked:")
+                for a in engine.achievements:
+                    print(" -", a)
+            continue
 
         if cmd in ("next", "tick", "wait"):
             engine.tick()
             print("Time passed.")
+            
+            # Show ALL new events and achievements
+            for entry in engine.logs[-3:]:  # check last few logs
+                if entry.startswith("[Event:") or entry.startswith("[Achievement"):
+                    print(entry)        
             continue
         
         if cmd in "shop":
@@ -73,6 +87,10 @@ def run() -> None:
             item_name = cmd.split(maxsplit=1)[1]
             ok, msg = engine.use_item(item_name)
             print(msg)
+            continue
+        
+        if cmd == "minigame":
+            print(engine.play_minigame())
             continue
 
         # Basic actions (your scope)

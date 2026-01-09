@@ -33,7 +33,10 @@ def render_help() -> str:
         "next                   - pass time (tick)",
         "help                   - show this help",
         "quit                   - exit the game",
-        "",
+        "minigame               - start the minigame",
+        "achievements           - shows achievements",
+        "shop                   - opens shop",
+        
         "NOTE: shop/inventory/items/achievements/minigame are for teammates.",
     ]
     return "\n".join(commands)
